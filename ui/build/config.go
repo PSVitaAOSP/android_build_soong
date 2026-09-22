@@ -62,7 +62,7 @@ func NewConfig(ctx Context, args ...string) Config {
 	// Make sure OUT_DIR is set appropriately
 	if outDir, ok := ret.environ.Get("OUT_DIR"); ok {
 		outDir := filepath.Clean(outDir)
-		if (!filepath.IsAbs(outDir)) {
+		if !filepath.IsAbs(outDir) {
 			outDir = filepath.Join(os.Getenv("TOP"), outDir)
 		}
 		ret.environ.Set("OUT_DIR", outDir)
@@ -420,6 +420,9 @@ func (c *configImpl) hostCrossOut() string {
 
 func (c *configImpl) HostPrebuiltTag() string {
 	if runtime.GOOS == "linux" {
+		if runtime.GOARCH == "arm64" {
+			return "linux-arm64"
+		}
 		return "linux-x86"
 	} else if runtime.GOOS == "darwin" {
 		return "darwin-x86"

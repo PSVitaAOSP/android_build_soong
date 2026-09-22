@@ -23,7 +23,11 @@
 # Ensure GOROOT is set to the in-tree version.
 case $(uname) in
     Linux)
-        export GOROOT="${TOP}/prebuilts/go/linux-x86/"
+        if [ "$(uname -m)" = aarch64 ]; then
+            export GOROOT="${TOP}/prebuilts/go/linux-arm64/"
+        else
+            export GOROOT="${TOP}/prebuilts/go/linux-x86/"
+        fi
         ;;
     Darwin)
         export GOROOT="${TOP}/prebuilts/go/darwin-x86/"

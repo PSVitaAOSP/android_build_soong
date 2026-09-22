@@ -278,6 +278,10 @@ func (c *config) HostSystemTool(name string) string {
 func (c *config) PrebuiltOS() string {
 	switch runtime.GOOS {
 	case "linux":
+		if runtime.GOARCH == "arm64" {
+			// Native aarch64 host tools live in linux-arm64 prebuilt dirs
+			return "linux-arm64"
+		}
 		return "linux-x86"
 	case "darwin":
 		return "darwin-x86"

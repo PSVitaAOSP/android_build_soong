@@ -16,6 +16,7 @@ package android
 
 import (
 	"fmt"
+	"runtime"
 
 	"github.com/google/blueprint"
 	"github.com/google/blueprint/pathtools"
@@ -88,6 +89,19 @@ func (p AndroidPackageContext) HostBinToolVariable(name, path string) blueprint.
 		}
 		return p.String(), nil
 	})
+}
+
+// BuildToolVariable returns a Variable whose value is the path to a tool
+// that normally comes prebuilt in prebuilts/build-tools/<host>/bin. There
+// are no such prebuilts for a native aarch64 build machine, so there it is
+// the host tool built from source (out/host/linux-arm64/bin/<tool>), which
+// also gives the rules using it a dependency on building it. It may only be
+// called during a Go package's initialization.
+func (p AndroidPackageContext) BuildToolVariable(name, tool string) blueprint.Variable {
+	if runtime.GOARCH == "arm64" {
+		return p.HostBinToolVariable(name, tool)
+	}
+	return p.SourcePathVariable(name, "prebuilts/build-tools/${config.HostPrebuiltTag}/bin/"+tool)
 }
 
 // HostJavaToolVariable returns a Variable whose value is the path to a host

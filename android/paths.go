@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 
 	"github.com/google/blueprint"
@@ -678,6 +679,16 @@ func PathForModuleRes(ctx ModuleContext, pathComponents ...string) ModuleResPath
 	return ModuleResPath{PathForModuleOut(ctx, "res", p)}
 }
 
+// hostOutDirName returns the directory under out/host that host modules for
+// os install into. On a native aarch64 build machine that is linux-arm64,
+// matching HOST_PREBUILT_TAG / HOST_OUT on the make side.
+func hostOutDirName(os OsType) string {
+	if os == BuildOs && runtime.GOARCH == "arm64" {
+		return os.String() + "-arm64"
+	}
+	return os.String() + "-x86"
+}
+
 // PathForModuleInstall returns a Path representing the install path for the
 // module appended with paths...
 func PathForModuleInstall(ctx ModuleInstallPathContext, pathComponents ...string) OutputPath {
@@ -697,7 +708,7 @@ func PathForModuleInstall(ctx ModuleInstallPathContext, pathComponents ...string
 		}
 		outPaths = []string{"target", "product", ctx.AConfig().DeviceName(), partition}
 	} else {
-		outPaths = []string{"host", ctx.Os().String() + "-x86"}
+		outPaths = []string{"host", hostOutDirName(ctx.Os())}
 	}
 	if ctx.Debug() {
 		outPaths = append([]string{"debug"}, outPaths...)

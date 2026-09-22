@@ -25,7 +25,11 @@ export RUN_TESTS="-t"
 case $(uname) in
     Linux)
 	export GOOS="linux"
-	export PREBUILTOS="linux-x86"
+	if [ "$(uname -m)" = aarch64 ]; then
+		export PREBUILTOS="linux-arm64"
+	else
+		export PREBUILTOS="linux-x86"
+	fi
 	;;
     Darwin)
 	export GOOS="darwin"
@@ -34,7 +38,11 @@ case $(uname) in
     *) echo "unknown OS:" $(uname) && exit 1;;
 esac
 export GOROOT="${SRCDIR}/prebuilts/go/$PREBUILTOS/"
-export GOARCH="amd64"
+if [ "$(uname -m)" = aarch64 ]; then
+	export GOARCH="arm64"
+else
+	export GOARCH="amd64"
+fi
 export GOCHAR="6"
 
 if [[ $# -eq 0 ]]; then

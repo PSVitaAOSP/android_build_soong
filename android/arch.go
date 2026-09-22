@@ -199,7 +199,7 @@ var (
 	Android     = NewOsType("android", Device, false)
 
 	osArchTypeMap = map[OsType][]ArchType{
-		Linux:       []ArchType{X86, X86_64},
+		Linux:       []ArchType{X86, X86_64, Arm64},
 		LinuxBionic: []ArchType{X86_64},
 		Darwin:      []ArchType{X86, X86_64},
 		Windows:     []ArchType{X86, X86_64},

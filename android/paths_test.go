@@ -228,7 +228,7 @@ func TestPathForModuleInstall(t *testing.T) {
 				},
 			},
 			in:  []string{"bin", "my_test"},
-			out: "host/linux-x86/bin/my_test",
+			out: "host/" + hostOutDirName(BuildOs) + "/bin/my_test",
 		},
 
 		{
