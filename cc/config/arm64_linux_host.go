@@ -49,7 +49,15 @@ var (
 	linuxArm64ClangCflags = append(ClangFilterUnknownCflags(linuxCflags),
 		ClangFilterUnknownCflags(linuxArm64Cflags)...)
 
-	linuxArm64ClangLdflags = ClangFilterUnknownCflags(linuxLdflags)
+	// gold, like the x86 host's x86_64-linux-glibc2.15-4.8 ld: bfd ld (the
+	// system default) also resolves the DT_NEEDED libraries of the shared
+	// libraries it links against, and without -rpath-link to soong's
+	// per-module output dirs fails on e.g. libsparse-host.so's libz-host.so
+	linuxArm64Ldflags = []string{
+		"-fuse-ld=gold",
+	}
+
+	linuxArm64ClangLdflags = append(ClangFilterUnknownCflags(linuxLdflags), linuxArm64Ldflags...)
 )
 
 const (
@@ -63,7 +71,8 @@ func init() {
 
 	pctx.StaticVariable("LinuxArm64Cflags",
 		strings.Join(append(append([]string{}, linuxCflags...), linuxArm64Cflags...), " "))
-	pctx.StaticVariable("LinuxArm64Ldflags", strings.Join(linuxLdflags, " "))
+	pctx.StaticVariable("LinuxArm64Ldflags",
+		strings.Join(append(append([]string{}, linuxLdflags...), linuxArm64Ldflags...), " "))
 	pctx.StaticVariable("LinuxArm64ClangCflags", strings.Join(linuxArm64ClangCflags, " "))
 	pctx.StaticVariable("LinuxArm64ClangLdflags", strings.Join(linuxArm64ClangLdflags, " "))
 }
