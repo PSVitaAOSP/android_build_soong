@@ -548,6 +548,14 @@ func (c *Module) GenerateAndroidBuildActions(actx android.ModuleContext) {
 	flags.CppFlags, _ = filterList(flags.CppFlags, config.IllegalFlags)
 	flags.ConlyFlags, _ = filterList(flags.ConlyFlags, config.IllegalFlags)
 
+	flags.GlobalFlags = config.FilterWerror(ctx.AConfig(), flags.GlobalFlags)
+	flags.AsFlags = config.FilterWerror(ctx.AConfig(), flags.AsFlags)
+	flags.CFlags = config.FilterWerror(ctx.AConfig(), flags.CFlags)
+	flags.CppFlags = config.FilterWerror(ctx.AConfig(), flags.CppFlags)
+	flags.ConlyFlags = config.FilterWerror(ctx.AConfig(), flags.ConlyFlags)
+	flags.ToolingCFlags = config.FilterWerror(ctx.AConfig(), flags.ToolingCFlags)
+	flags.ToolingCppFlags = config.FilterWerror(ctx.AConfig(), flags.ToolingCppFlags)
+
 	deps := c.depsToPaths(ctx)
 	if ctx.Failed() {
 		return

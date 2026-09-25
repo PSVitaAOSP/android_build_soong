@@ -232,7 +232,9 @@ func init() {
 
 	// Clang cflags
 	pctx.StaticVariable("ArmToolchainClangCflags", strings.Join(ClangFilterUnknownCflags(armToolchainCflags), " "))
-	pctx.StaticVariable("ArmClangCflags", strings.Join(ClangFilterUnknownCflags(armCflags), " "))
+	// ${ClangModernDeviceCflags}: ThinLTO with a modern clang
+	pctx.StaticVariable("ArmClangCflags",
+		strings.Join(append(ClangFilterUnknownCflags(armCflags), "${ClangModernDeviceCflags}"), " "))
 	// ${ClangModernDeviceLdflags} is empty unless a modern clang is
 	// selected (see ClangIsModern in clang.go).
 	pctx.StaticVariable("ArmClangLdflags",

@@ -159,6 +159,12 @@ func init() {
 		}
 		return "-Wl,--no-fix-cortex-a8", nil
 	})
+	pctx.VariableFunc("ClangModernDeviceCflags", func(config interface{}) (string, error) {
+		if !ClangIsModern(config.(android.Config)) {
+			return "", nil
+		}
+		return strings.Join(clangModernDeviceCflags, " "), nil
+	})
 	pctx.VariableFunc("ClangModernNoOverrideCflags", func(config interface{}) (string, error) {
 		if !ClangIsModern(config.(android.Config)) {
 			return "", nil
@@ -215,14 +221,26 @@ var (
 		// LLVM plugin for LTO. -Wl,--no-fix-cortex-a8, which lld doesn't
 		// know, is left out for a modern clang (ArmClangNoFixCortexA8).
 		"-fuse-ld=lld",
+		// ThinLTO for all device code (see clangModernDeviceCflags). The
+		// cache keeps relinks cheap; two backend threads per link, since
+		// ninja already runs links in parallel.
+		"-flto=thin",
+		"-Wl,--thinlto-cache-dir=out/soong/.thinlto-cache",
+		"-Wl,--thinlto-jobs=2",
+	}
+
+	// arm device compile flags: ThinLTO. Objects are LLVM bitcode, so
+	// static libraries are archived with llvm-ar (the GCC 4.9 ar can't
+	// index bitcode; cc/builder.go, cc/makevars.go).
+	clangModernDeviceCflags = []string{
+		"-flto=thin",
 	}
 
 	// Appended after every module's own flags.
 	clangModernNoOverrideCflags = []string{
-		// Old code, new warnings: nothing that clang 5 accepted may fail
-		// the build because a newer clang warns about it. The explicit
-		// -Werror=<name> flags (return-type, int-conversion,
-		// format-security, ...) stay errors: -Wno-error leaves those alone.
+		// No warning is an error with a modern clang: old code, new
+		// warnings. -Wno-error alone leaves explicit -Werror=<name> flags
+		// and warnings that are errors by default alone, hence the list.
 		"-Wno-error",
 
 		// Warnings that are errors by default in newer clang (not errors
@@ -254,6 +272,19 @@ var (
 		"-Wno-error=return-type-c-linkage",
 		"-Wno-error=unused-but-set-variable",
 		"-Wno-error=unused-but-set-parameter",
+		// No warning is an error with a modern clang: the -Werror=<name>
+		// flags of the global flag lists (modules' own -Werror flags are
+		// dropped, cc/cc.go and build/make core/binary.mk).
+		"-Wno-error=address",
+		"-Wno-error=address-of-temporary",
+		"-Wno-error=date-time",
+		"-Wno-error=format-security",
+		"-Wno-error=int-conversion",
+		"-Wno-error=int-to-pointer-cast",
+		"-Wno-error=non-virtual-dtor",
+		"-Wno-error=pointer-to-int-cast",
+		"-Wno-error=return-type",
+		"-Wno-error=sequence-point",
 
 		// Module flags naming warnings that clang has since renamed or
 		// dropped.
@@ -286,4 +317,21 @@ func inListSorted(s string, list []string) bool {
 func sorted(list []string) []string {
 	sort.Strings(list)
 	return list
+}
+
+// With a modern clang no warning is an error: drop the -Werror and
+// -Werror=<name> flags modules set (the global ones are negated in
+// ClangModernNoOverrideCflags).
+func FilterWerror(config android.Config, flags []string) []string {
+	if !ClangIsModern(config) {
+		return flags
+	}
+	out := flags[:0:0]
+	for _, f := range flags {
+		if f == "-Werror" || strings.HasPrefix(f, "-Werror=") {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
 }

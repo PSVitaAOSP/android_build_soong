@@ -241,7 +241,12 @@ func makeVarsToolchain(ctx android.MakeVarsContext, secondPrefix string,
 	if target.Os == android.Darwin {
 		ctx.Strict(makePrefix+"AR", "${config.MacArPath}")
 	} else {
-		ctx.Strict(makePrefix+"AR", gccCmd(toolchain, "ar"))
+		if target.Os.Class == android.Device && config.ClangIsModern(ctx.Config()) {
+			// ThinLTO bitcode, which the GCC 4.9 ar can't index
+			ctx.Strict(makePrefix+"AR", "${config.ClangBin}/llvm-ar")
+		} else {
+			ctx.Strict(makePrefix+"AR", gccCmd(toolchain, "ar"))
+		}
 		ctx.Strict(makePrefix+"READELF", gccCmd(toolchain, "readelf"))
 		ctx.Strict(makePrefix+"NM", gccCmd(toolchain, "nm"))
 	}

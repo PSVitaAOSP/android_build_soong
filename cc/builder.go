@@ -466,6 +466,10 @@ func TransformObjToStaticLib(ctx android.ModuleContext, objFiles android.Paths,
 	}
 
 	arCmd := gccCmd(flags.toolchain, "ar")
+	if ctx.Device() && config.ClangIsModern(ctx.AConfig()) {
+		// ThinLTO bitcode, which the GCC 4.9 ar can't index
+		arCmd = "${config.ClangBin}/llvm-ar"
+	}
 	arFlags := "crsPD"
 	if flags.arFlags != "" {
 		arFlags += " " + flags.arFlags
