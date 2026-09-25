@@ -2,7 +2,10 @@ package config
 
 import (
 	"sort"
+	"strconv"
 	"strings"
+
+	"android/soong/android"
 )
 
 // Cflags that should be filtered out when compiling with clang
@@ -100,6 +103,9 @@ func init() {
 		// http://b/36463318 Clang executes with an absolute path, so clang-provided
 		// headers are now absolute.
 		"-fdebug-prefix-map=$$PWD/=",
+
+		// Empty unless a modern clang is selected, see ClangModernCflags.
+		"${ClangModernCflags}",
 	}, " "))
 
 	pctx.StaticVariable("ClangExtraCppflags", strings.Join([]string{
@@ -128,8 +134,108 @@ func init() {
 		// fixed.
 		//"-Werror=null-dereference",
 		"-Werror=return-type",
+
+		// Empty unless a modern clang is selected, see
+		// ClangModernNoOverrideCflags.
+		"${ClangModernNoOverrideCflags}",
 	}, " "))
+
+	pctx.VariableFunc("ClangModernCflags", func(config interface{}) (string, error) {
+		if !ClangIsModern(config.(android.Config)) {
+			return "", nil
+		}
+		return strings.Join(clangModernCflags, " "), nil
+	})
+	pctx.VariableFunc("ClangModernDeviceLdflags", func(config interface{}) (string, error) {
+		if !ClangIsModern(config.(android.Config)) {
+			return "", nil
+		}
+		return strings.Join(clangModernDeviceLdflags, " "), nil
+	})
+	pctx.VariableFunc("ClangModernNoOverrideCflags", func(config interface{}) (string, error) {
+		if !ClangIsModern(config.(android.Config)) {
+			return "", nil
+		}
+		return strings.Join(clangModernNoOverrideCflags, " "), nil
+	})
 }
+
+// A "modern" clang is one selected with LLVM_RELEASE_VERSION >= 10, for
+// example the build machine's clang 21 packaged by
+// device/sony/vita/build-env/package-host-clang.sh:
+//
+//   LLVM_PREBUILTS_VERSION=clang-21-host LLVM_RELEASE_VERSION=21
+//
+// The 8.1 tree was written for clang 5.0 (clang-4053586, the default). A
+// modern clang builds it with the flags below, which are only added when one
+// is selected, so the default build is unchanged.
+func ClangIsModern(config android.Config) bool {
+	v := config.Getenv("LLVM_RELEASE_VERSION")
+	if i := strings.IndexByte(v, '.'); i >= 0 {
+		v = v[:i]
+	}
+	major, err := strconv.Atoi(v)
+	return err == nil && major >= 10
+}
+
+var (
+	// Overridable: a module can still ask for the opposite.
+	clangModernCflags = []string{
+		// C tentative definitions go to .common again (clang 11 made
+		// -fno-common the default); 2017 code defines some globals in
+		// headers.
+		"-fcommon",
+
+		// DWARF 4, not 5 (the default since clang 14): the GCC 4.9
+		// binutils (as, gold, strip, objcopy) and the 8.1 host tools
+		// predate DWARF 5. Only changes the version, -g still decides
+		// whether there is debug info.
+		"-fdebug-default-version=4",
+
+		// No .llvm_addrsig sections (the default since clang 7 with the
+		// integrated assembler); gold 2.25 doesn't know SHT_LLVM_ADDRSIG.
+		"-fno-addrsig",
+	}
+
+	// arm device link flags, before the module's own.
+	clangModernDeviceLdflags = []string{
+		// The GCC 4.9 prebuilt's ld.gold, as with clang 5: newer clang
+		// defaults to ld.lld for Android targets, which the tree doesn't
+		// expect (lld rejects e.g. --no-fix-cortex-a8). Through a script
+		// that drops the driver's --no-rosegment, which gold 2.25 rejects.
+		"--ld-path=build/soong/scripts/modern-clang-arm-gold.sh",
+	}
+
+	// Appended after every module's own flags.
+	clangModernNoOverrideCflags = []string{
+		// Old code, new warnings: nothing that clang 5 accepted may fail
+		// the build because a newer clang warns about it. The explicit
+		// -Werror=<name> flags (return-type, int-conversion,
+		// format-security, ...) stay errors: -Wno-error leaves those alone.
+		"-Wno-error",
+
+		// Warnings that are errors by default in newer clang (not errors
+		// in clang 5, where they were at most warnings), so -Wno-error
+		// alone doesn't downgrade them.
+		"-Wno-error=implicit-function-declaration",
+		"-Wno-error=implicit-int",
+		"-Wno-error=incompatible-function-pointer-types",
+		// (an error from clang 22)
+		"-Wno-error=incompatible-pointer-types",
+
+		// Diagnostics added since clang 5 to groups that modules turn
+		// into errors themselves (-Werror=type-limits, ...), which
+		// -Wno-error doesn't reach.
+		"-Wno-error=tautological-constant-compare",
+		"-Wno-error=tautological-type-limit-compare",
+		"-Wno-error=tautological-unsigned-zero-compare",
+		"-Wno-error=tautological-unsigned-enum-zero-compare",
+
+		// Module flags naming warnings that clang has since renamed or
+		// dropped.
+		"-Wno-unknown-warning-option",
+	}
+)
 
 func ClangFilterUnknownCflags(cflags []string) []string {
 	ret := make([]string, 0, len(cflags))

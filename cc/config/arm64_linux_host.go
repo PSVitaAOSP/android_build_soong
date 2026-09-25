@@ -73,7 +73,22 @@ func init() {
 		strings.Join(append(append([]string{}, linuxCflags...), linuxArm64Cflags...), " "))
 	pctx.StaticVariable("LinuxArm64Ldflags",
 		strings.Join(append(append([]string{}, linuxLdflags...), linuxArm64Ldflags...), " "))
-	pctx.StaticVariable("LinuxArm64ClangCflags", strings.Join(linuxArm64ClangCflags, " "))
+	pctx.StaticVariable("LinuxArm64ClangCflags",
+		strings.Join(append(linuxArm64ClangCflags, "${LinuxArm64ClangModernCflags}"), " "))
+
+	// A modern clang (see ClangIsModern) doesn't carry the
+	// `asm(".cpu generic+crc")` that external/zlib's crc32_aarch64() puts
+	// in front of its crc32x/w/h/b statements over to those statements
+	// ("instruction requires: crc"; clang 5 did). Enable the CRC extension for the
+	// whole host build instead: host code only runs on the build machine,
+	// and the compiler never emits CRC instructions unless asked to (zlib
+	// still checks HWCAP_CRC32 before using them).
+	pctx.VariableFunc("LinuxArm64ClangModernCflags", func(config interface{}) (string, error) {
+		if !ClangIsModern(config.(android.Config)) {
+			return "", nil
+		}
+		return "-march=armv8-a+crc", nil
+	})
 	pctx.StaticVariable("LinuxArm64ClangLdflags", strings.Join(linuxArm64ClangLdflags, " "))
 }
 

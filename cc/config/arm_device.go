@@ -233,7 +233,10 @@ func init() {
 	// Clang cflags
 	pctx.StaticVariable("ArmToolchainClangCflags", strings.Join(ClangFilterUnknownCflags(armToolchainCflags), " "))
 	pctx.StaticVariable("ArmClangCflags", strings.Join(ClangFilterUnknownCflags(armCflags), " "))
-	pctx.StaticVariable("ArmClangLdflags", strings.Join(ClangFilterUnknownCflags(armLdflags), " "))
+	// ${ClangModernDeviceLdflags} is empty unless a modern clang is
+	// selected (see ClangIsModern in clang.go).
+	pctx.StaticVariable("ArmClangLdflags",
+		strings.Join(append(ClangFilterUnknownCflags(armLdflags), "${ClangModernDeviceLdflags}"), " "))
 	pctx.StaticVariable("ArmClangCppflags", strings.Join(ClangFilterUnknownCflags(armCppflags), " "))
 
 	// Clang ARM vs. Thumb instruction set cflags
