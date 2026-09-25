@@ -21,6 +21,7 @@ import (
 	"github.com/google/blueprint/pathtools"
 
 	"android/soong/android"
+	"android/soong/cc/config"
 )
 
 type LibraryProperties struct {
@@ -350,7 +351,11 @@ func (library *libraryDecorator) compile(ctx ModuleContext, flags Flags, deps Pa
 		}
 		return Objects{}
 	}
-	if ctx.createVndkSourceAbiDump() || library.sabi.Properties.CreateSAbiDumps {
+	// No ABI dumps with a modern clang: header-abi-dumper is built on the
+	// tree's clang 5 libraries and can't parse the modern clang's options,
+	// and the reference dumps were made with clang 5 anyway.
+	if (ctx.createVndkSourceAbiDump() || library.sabi.Properties.CreateSAbiDumps) &&
+		!config.ClangIsModern(ctx.AConfig()) {
 		exportIncludeDirs := android.PathsForModuleSrc(ctx, library.flagExporter.Properties.Export_include_dirs)
 		var SourceAbiFlags []string
 		for _, dir := range exportIncludeDirs.Strings() {
