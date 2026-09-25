@@ -387,6 +387,14 @@ func (sanitize *sanitize) flags(ctx ModuleContext, flags Flags) Flags {
 	if len(sanitizers) > 0 {
 		sanitizeArg := "-fsanitize=" + strings.Join(sanitizers, ",")
 		flags.CFlags = append(flags.CFlags, sanitizeArg)
+		// Newer clangs grew the "integer" group: implicit-conversion (clang 7)
+		// and unsigned-shift-base (clang 12) now trap on conversions this tree's
+		// code makes on purpose (libcutils' "uid_t uid = -1"). Keep the group
+		// clang 5 meant: overflow, shift and divide-by-zero.
+		if inList("integer", sanitizers) && config.ClangIsModern(ctx.AConfig()) {
+			flags.CFlags = append(flags.CFlags,
+				"-fno-sanitize=implicit-conversion,unsigned-shift-base")
+		}
 		if ctx.Host() {
 			flags.CFlags = append(flags.CFlags, "-fno-sanitize-recover=all")
 			flags.LdFlags = append(flags.LdFlags, sanitizeArg)
