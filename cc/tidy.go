@@ -67,6 +67,12 @@ func (tidy *tidyFeature) flags(ctx ModuleContext, flags Flags) Flags {
 		return flags
 	}
 
+	// Not with a modern clang: the 2017 tree's tidy checks and
+	// warnings-as-errors settings were written for clang-tidy 5.
+	if config.ClangIsModern(ctx.AConfig()) {
+		return flags
+	}
+
 	flags.Tidy = true
 
 	esc := proptools.NinjaAndShellEscape

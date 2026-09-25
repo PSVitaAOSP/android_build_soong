@@ -314,7 +314,7 @@ var (
 
 type toolchainArm struct {
 	toolchain32Bit
-	ldflags                               string
+	ldflags, clangLdflags                 string
 	toolchainCflags, toolchainClangCflags string
 }
 
@@ -382,7 +382,7 @@ func (t *toolchainArm) ClangCppflags() string {
 }
 
 func (t *toolchainArm) ClangLdflags() string {
-	return t.ldflags
+	return t.clangLdflags
 }
 
 func (t *toolchainArm) ClangInstructionSetFlags(isa string) (string, error) {
@@ -436,6 +436,12 @@ func armToolchainFactory(arch android.Arch) Toolchain {
 		toolchainCflags: strings.Join(toolchainCflags, " "),
 		ldflags: strings.Join([]string{
 			"${config.ArmLdflags}",
+			fixCortexA8,
+		}, " "),
+		// ArmClangLdflags, which carries a modern clang's --ld-path to
+		// the GCC 4.9 gold (lld rejects --no-fix-cortex-a8)
+		clangLdflags: strings.Join([]string{
+			"${config.ArmClangLdflags}",
 			fixCortexA8,
 		}, " "),
 		toolchainClangCflags: strings.Join(toolchainClangCflags, " "),
