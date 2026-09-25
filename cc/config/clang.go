@@ -167,8 +167,9 @@ func init() {
 //   LLVM_PREBUILTS_VERSION=clang-21-host LLVM_RELEASE_VERSION=21
 //
 // The 8.1 tree was written for clang 5.0 (clang-4053586). A modern clang
-// (the default, clang-21-host) builds it with the flags below, which are
-// only added when one is selected, so a clang 5 build is unchanged.
+// (the default: clang-r536225, AOSP's clang 19) builds it with the flags
+// below, which are only added when one is selected, so a clang 5 build is
+// unchanged.
 func ClangIsModern(config android.Config) bool {
 	v := config.Getenv("LLVM_RELEASE_VERSION")
 	if v == "" {

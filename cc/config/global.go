@@ -76,8 +76,8 @@ var (
 
 	// prebuilts/clang default settings.
 	ClangDefaultBase         = "prebuilts/clang/host"
-	ClangDefaultVersion      = "clang-21-host"
-	ClangDefaultShortVersion = "21"
+	ClangDefaultVersion      = "clang-r536225"
+	ClangDefaultShortVersion = "19"
 )
 
 var pctx = android.NewPackageContext("android/soong/cc/config")
