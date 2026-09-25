@@ -76,9 +76,11 @@ var (
 		"-funswitch-loops",
 	}
 
+	// Thumb-2 at -O2: the in-order Cortex-A9 (PlayStation Vita) is
+	// CPU-bound and loses more to -Os than it gains from smaller code.
 	armThumbCflags = []string{
 		"-mthumb",
-		"-Os",
+		"-O2",
 		"-fomit-frame-pointer",
 		"-fno-strict-aliasing",
 	}
