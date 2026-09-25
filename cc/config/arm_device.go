@@ -445,10 +445,14 @@ func armToolchainFactory(arch android.Arch) Toolchain {
 			"${config.ArmLdflags}",
 			fixCortexA8,
 		}, " "),
-		// ArmClangLdflags carries a modern clang's -fuse-ld=lld
+		// ArmClangLdflags carries a modern clang's -fuse-ld=lld. The arch
+		// and CPU flags let the driver hand -mcpu to ThinLTO's code
+		// generator: without it lld's LTO objects carry no v7 build
+		// attributes and lld treats the link as Armv5/v6 (no Thumb-2 B.W).
 		clangLdflags: strings.Join([]string{
 			"${config.ArmClangLdflags}",
 			clangFixCortexA8,
+			strings.Join(toolchainClangCflags, " "),
 		}, " "),
 		toolchainClangCflags: strings.Join(toolchainClangCflags, " "),
 	}
