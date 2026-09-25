@@ -241,6 +241,19 @@ var (
 		"-Wno-error=tautological-type-limit-compare",
 		"-Wno-error=tautological-unsigned-zero-compare",
 		"-Wno-error=tautological-unsigned-enum-zero-compare",
+		// Subgroups added since clang 5 to the groups the global flags
+		// make errors (-Werror=pointer-to-int-cast, int-to-pointer-cast,
+		// address, return-type, unused-but-set-*; clang 19's
+		// DiagnosticGroups.td), e.g. void * to enum in libsepol's cil.
+		"-Wno-error=void-pointer-to-enum-cast",
+		"-Wno-error=void-pointer-to-int-cast",
+		"-Wno-error=pointer-to-enum-cast",
+		"-Wno-error=int-to-void-pointer-cast",
+		"-Wno-error=pointer-bool-conversion",
+		"-Wno-error=tautological-pointer-compare",
+		"-Wno-error=return-type-c-linkage",
+		"-Wno-error=unused-but-set-variable",
+		"-Wno-error=unused-but-set-parameter",
 
 		// Module flags naming warnings that clang has since renamed or
 		// dropped.
