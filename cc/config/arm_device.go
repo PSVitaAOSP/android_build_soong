@@ -432,17 +432,21 @@ func armToolchainFactory(arch android.Arch) Toolchain {
 		panic(fmt.Sprintf("Unknown ARM architecture version: %q", arch.ArchVariant))
 	}
 
+	clangFixCortexA8 := fixCortexA8
+	if fixCortexA8 == "-Wl,--no-fix-cortex-a8" {
+		clangFixCortexA8 = "${config.ArmClangNoFixCortexA8}"
+	}
+
 	return &toolchainArm{
 		toolchainCflags: strings.Join(toolchainCflags, " "),
 		ldflags: strings.Join([]string{
 			"${config.ArmLdflags}",
 			fixCortexA8,
 		}, " "),
-		// ArmClangLdflags, which carries a modern clang's --ld-path to
-		// the GCC 4.9 gold (lld rejects --no-fix-cortex-a8)
+		// ArmClangLdflags carries a modern clang's -fuse-ld=lld
 		clangLdflags: strings.Join([]string{
 			"${config.ArmClangLdflags}",
-			fixCortexA8,
+			clangFixCortexA8,
 		}, " "),
 		toolchainClangCflags: strings.Join(toolchainClangCflags, " "),
 	}

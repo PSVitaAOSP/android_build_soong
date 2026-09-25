@@ -152,6 +152,13 @@ func init() {
 		}
 		return strings.Join(clangModernDeviceLdflags, " "), nil
 	})
+	// lld doesn't know --no-fix-cortex-a8 (not fixing is its default)
+	pctx.VariableFunc("ArmClangNoFixCortexA8", func(config interface{}) (string, error) {
+		if ClangIsModern(config.(android.Config)) {
+			return "", nil
+		}
+		return "-Wl,--no-fix-cortex-a8", nil
+	})
 	pctx.VariableFunc("ClangModernNoOverrideCflags", func(config interface{}) (string, error) {
 		if !ClangIsModern(config.(android.Config)) {
 			return "", nil
@@ -203,11 +210,11 @@ var (
 
 	// arm device link flags, before the module's own.
 	clangModernDeviceLdflags = []string{
-		// The GCC 4.9 prebuilt's ld.gold, as with clang 5: newer clang
-		// defaults to ld.lld for Android targets, which the tree doesn't
-		// expect (lld rejects e.g. --no-fix-cortex-a8). Through a script
-		// that drops the driver's --no-rosegment, which gold 2.25 rejects.
-		"--ld-path=build/soong/scripts/modern-clang-arm-gold.sh",
+		// The clang's own ld.lld, as AOSP from Android 10, instead of the
+		// GCC 4.9 prebuilt's gold 2.25 that clang 5 used: it needs no
+		// LLVM plugin for LTO. -Wl,--no-fix-cortex-a8, which lld doesn't
+		// know, is left out for a modern clang (ArmClangNoFixCortexA8).
+		"-fuse-ld=lld",
 	}
 
 	// Appended after every module's own flags.
