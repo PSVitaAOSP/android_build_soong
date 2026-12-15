@@ -51,6 +51,7 @@ var (
 		"-fgcse-after-reload",
 		"-frerun-cse-after-loop",
 		"-frename-registers",
+		"-fno-semantic-interposition",
 	}
 
 	armCppflags = []string{
