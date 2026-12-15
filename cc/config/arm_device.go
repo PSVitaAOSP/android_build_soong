@@ -84,6 +84,7 @@ var (
 		"-O2",
 		"-fomit-frame-pointer",
 		"-fno-strict-aliasing",
+		"-funswitch-loops",
 	}
 
 	armArchVariantCflags = map[string][]string{
