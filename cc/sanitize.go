@@ -214,10 +214,16 @@ func (sanitize *sanitize) begin(ctx BaseModuleContext) {
 		s.Diag.Cfi = nil
 	}
 
-	// Also disable CFI for arm32 until b/35157333 is fixed.
+	// Also disable CFI for arm32 until b/35157333 is fixed, and disable
+	// integer UBSan traps on ARM32 (consistent with disabled stack-protector
+	// and _FORTIFY_SOURCE for performance on 497 MHz Cortex-A9).
 	if ctx.Arch().ArchType == android.Arm {
 		s.Cfi = nil
 		s.Diag.Cfi = nil
+		s.Integer_overflow = nil
+		s.Diag.Integer_overflow = nil
+		s.Misc_undefined = nil
+		s.Diag.Misc_undefined = nil
 	}
 
 	// Also disable CFI if ASAN is enabled.
